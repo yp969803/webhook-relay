@@ -11,7 +11,9 @@ export async function freshDatabase(): Promise<Sql> {
   await admin`create database relay_test`;
   await admin.end();
   const sql = connect(BASE.replace(/\/[^/]+$/, '/relay_test'));
-  await sql.unsafe(await readFile('db/migrations/001_init.sql', 'utf8'));
+  for (const file of ['001_init.sql', '003_receiving_gaps.sql']) {
+    await sql.unsafe(await readFile(`db/migrations/${file}`, 'utf8'));
+  }
   return sql;
 }
 
