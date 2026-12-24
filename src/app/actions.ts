@@ -144,7 +144,7 @@ export async function testAlert() {
 
 export async function markGapChecked(form: FormData) {
   await requireAuth();
-  await db()`update gaps set checked_at = now() where id = ${Number(field(form, 'id'))}`;
+  await db()`update gaps set checked_at = now() where checked_at is null and id <= ${Number(field(form, 'id'))}`;
   revalidatePath('/');
 }
 

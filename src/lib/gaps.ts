@@ -39,7 +39,7 @@ export async function markAlive(sql: Sql): Promise<void> {
 }
 
 export const uncheckedGaps = (sql: Sql) => sql<Gap[]>`
-  select id, started_at, ended_at from gaps where checked_at is null order by id desc limit 3`;
+  select id, started_at, ended_at from gaps where checked_at is null order by id desc limit 5`;
 
 /** What each sender does about requests we never answered. */
 export const AFTER_A_GAP: Record<SourceKind, string> = {
