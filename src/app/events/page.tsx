@@ -2,9 +2,10 @@ import Link from 'next/link';
 import { requireAuth } from '@/lib/auth';
 import { db } from '@/lib/db';
 import { dateTime, plural } from '@/lib/format';
-import { listDeliveries, PAGE_SIZE, RESEND_LIMIT, setupData } from '@/lib/queries';
+import { listDeliveries, PAGE_SIZE, RESEND_LIMIT, setupData, statusCounts } from '@/lib/queries';
 import { resendSelected } from '../actions';
 import { Amount, Note, Stamp } from '../ui/bits';
+import { SelectAll } from '../ui/controls';
 import { Live } from '../ui/live';
 import { Submit } from '../ui/submit';
 
@@ -17,11 +18,27 @@ export default async function Events({ searchParams }: { searchParams: Promise<S
   const status = ['needs_you', 'waiting', 'sending', 'delivered'].includes(s.status ?? '') ? s.status : undefined;
   const filter = { status, source: Number(s.source) || undefined, app: Number(s.app) || undefined, q: s.q?.slice(0, 100) || undefined };
   const page = Math.max(1, Math.floor(Number(s.page)) || 1);
-  const [{ rows, total }, { sources, apps }] = await Promise.all([listDeliveries(sql, filter, page), setupData(sql)]);
+  const [{ rows, total }, { sources, apps }, counts] = await Promise.all([
+    listDeliveries(sql, filter, page), setupData(sql), statusCounts(sql, filter),
+  ]);
   const pages = Math.max(1, Math.ceil(total / PAGE_SIZE));
 
   const query = new URLSearchParams(Object.entries(filter).flatMap(([k, v]) => (v ? [[k, String(v)]] : [])));
   const href = (p: number) => `/events?${new URLSearchParams([...query, ['page', String(p)]])}`;
+
+  const tab = (value: string) => {
+    const q = new URLSearchParams(query);
+    if (value) q.set('status', value);
+    else q.delete('status');
+    return `/events?${q}`;
+  };
+  const tabs = [
+    ['', 'All', Object.values(counts).reduce((a, b) => a + b, 0)],
+    ['needs_you', 'Needs you', counts.needs_you ?? 0],
+    ['waiting', 'Waiting', counts.waiting ?? 0],
+    ['sending', 'Sending', counts.sending ?? 0],
+    ['delivered', 'Delivered', counts.delivered ?? 0],
+  ] as const;
 
   return (
     <>
@@ -30,14 +47,17 @@ export default async function Events({ searchParams }: { searchParams: Promise<S
       <p className="sub">One line for each event going to each app.</p>
       <Note note={s.note} />
 
+      <nav className="tabs" aria-label="Filter by state">
+        {tabs.map(([value, label, n]) => (
+          <Link key={label} href={tab(value)} aria-current={(status ?? '') === value ? 'page' : undefined}>
+            {label} <b>{n}</b>
+          </Link>
+        ))}
+      </nav>
+
       <form className="filters" method="get" role="search">
+        {status && <input type="hidden" name="status" value={status} />}
         <label>Search<input name="q" defaultValue={filter.q} placeholder="Order number, email, event ID" /></label>
-        <label>Status
-          <select name="status" defaultValue={status ?? ''}>
-            <option value="">Any</option><option value="needs_you">Needs you</option><option value="waiting">Will retry</option>
-            <option value="sending">Sending</option><option value="delivered">Delivered</option>
-          </select>
-        </label>
         <label>Sender
           <select name="source" defaultValue={s.source ?? ''}>
             <option value="">Any</option>{sources.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
@@ -48,7 +68,7 @@ export default async function Events({ searchParams }: { searchParams: Promise<S
             <option value="">Any</option>{apps.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
           </select>
         </label>
-        <button type="submit">Filter</button>
+        <button type="submit">Search</button>
       </form>
 
       {rows.length === 0 ? (
@@ -61,6 +81,7 @@ export default async function Events({ searchParams }: { searchParams: Promise<S
           <input type="hidden" name="from" value={`/events?${query}`} />
           {[...query].map(([k, v]) => <input key={k} type="hidden" name={k} value={v} />)}
           <div className="bulk">
+            <SelectAll />
             <span>{plural(total, 'result')}</span>
             <Submit>Resend selected</Submit>
             <Submit name="all" value="1">Resend all {Math.min(total, RESEND_LIMIT)} matching</Submit>

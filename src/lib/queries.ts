@@ -39,6 +39,14 @@ export async function listDeliveries(sql: Sql, filter: Filter, page: number) {
   return { rows, total };
 }
 
+/** How many match the other filters in each state, for the tabs. */
+export async function statusCounts(sql: Sql, filter: Filter): Promise<Record<string, number>> {
+  const rows = await sql<{ status: Status; count: number }[]>`
+    select x.status, count(*)::int as count from deliveries x join events e on e.id = x.event_id
+    where ${where(sql, { ...filter, status: undefined })} group by x.status`;
+  return Object.fromEntries(rows.map((r) => [r.status, r.count]));
+}
+
 export async function matchingIds(sql: Sql, filter: Filter): Promise<number[]> {
   const rows = await sql<{ id: string }[]>`
     select x.id from deliveries x join events e on e.id = x.event_id
