@@ -9,6 +9,14 @@ import { Note } from '../ui/bits';
 import { Live } from '../ui/live';
 import { Submit } from '../ui/submit';
 
+const CHECK_EXAMPLE = `import { createHmac, timingSafeEqual } from 'node:crypto';
+
+// rawBody must be the bytes as received, before any JSON parsing.
+function fromRelay(rawBody, header = '') {
+  const expected = createHmac('sha256', process.env.RELAY_SECRET).update(rawBody).digest('hex');
+  return header.length === expected.length && timingSafeEqual(Buffer.from(header), Buffer.from(expected));
+}`;
+
 export default async function Setup({ searchParams }: { searchParams: Promise<{ note?: string }> }) {
   await requireAuth();
   const sql = db();
@@ -50,6 +58,23 @@ export default async function Setup({ searchParams }: { searchParams: Promise<{ 
         <label>Retries<select name="preset"><option value="standard">Over 24 hours</option><option value="fast">Over 90 seconds (demo)</option></select></label>
         <Submit>Save rule</Submit>
       </form>
+
+      <h2 className="label">Your apps</h2>
+      <p className="quiet">
+        Each request to an app carries <code>x-relay-signature</code>: an HMAC-SHA256 of the raw body, in hex, made with
+        that app’s secret. Check it to know the request came from here. It does not expire, so delayed events still pass.
+      </p>
+      {apps.map((a) => (
+        <section key={a.id} className="card">
+          <h3>{a.name}</h3>
+          <code className="address">{a.url.startsWith('sim://') ? 'Built-in test app' : a.url}</code>
+          <details><summary>Signing secret</summary><code className="address">{a.signing_secret}</code></details>
+        </section>
+      ))}
+      <details>
+        <summary>How to check the signature (Node.js)</summary>
+        <pre tabIndex={0}>{CHECK_EXAMPLE}</pre>
+      </details>
 
       <div className="columns">
         <form action={addApp} className="card stack">
