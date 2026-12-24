@@ -2,6 +2,9 @@
 
 Receives webhooks for a small shop, saves each one, delivers it to one or more apps, and after an outage says what was affected.
 
+## Live demo
+https://webhook-relay-eight-mu.vercel.app (passcode: `mango-river`). All data there is made up.
+
 ## Run locally
 Needs Node 20.9+ and Docker.
 
