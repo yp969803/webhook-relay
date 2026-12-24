@@ -28,7 +28,7 @@ Claiming sets a lease and writes the attempt before sending. If the worker dies,
 Yes: after a crash, a lost reply or a manual resend. Every request carries the same `x-relay-event-id`; the app should record handled IDs and skip repeats. A sender repeating itself is saved once, by the sender's own event ID.
 
 ## One slow app
-Each app has its own in-flight limit and timeout. The limit holds across workers because the app's row is locked while claiming. Requests are not awaited as a batch.
+A retry deadline starts at an event's first try, so time spent queued behind a slow app never counts against it. Only a paused app's untried events expire from arrival. Each app has its own in-flight limit and timeout. The limit holds across workers because the app's row is locked while claiming. Requests are not awaited as a batch.
 
 ## At 100 times the traffic
 The database goes first: several writes per event, plus the worker's queries. Next steps: batch the claim writes, move delivery jobs to a real queue, move old bodies to object storage, run workers as long-lived processes, and keep counts instead of counting rows on each page.
