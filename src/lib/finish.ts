@@ -1,7 +1,7 @@
 import type { Claimed } from './claim';
 import type { Sql, Tx } from './db';
 import { alertAppPaused, alertNeedsYou, alertRecovered } from './incidents';
-import { decideAfterFailure, isRejection } from './retry';
+import { decideAfterFailure, isRejection, PRESETS } from './retry';
 import type { SendResult } from './send';
 
 export const PAUSE_AFTER_FAILURES = 5;
@@ -51,7 +51,11 @@ async function succeeded(tx: Tx, delivery: Claimed, result: SendResult, state: s
 async function releaseBacklog(tx: Tx, destinationId: number) {
   await tx`
     update deliveries x set priority = 1,
-           next_attempt_at = now() + make_interval(secs => q.position / a.replay_per_second::float8)
+           next_attempt_at = now() + make_interval(secs => q.position / a.replay_per_second::float8),
+           -- A fresh window: the outage must not use up the time for events tried before it.
+           give_up_at = now() + make_interval(secs => q.position / a.replay_per_second::float8 + case x.retry_preset
+             when 'fast' then ${PRESETS.fast.windowSeconds}::int
+             else ${PRESETS.standard.windowSeconds}::int end)
     from (select id, row_number() over (order by id) - 1 as position
           from deliveries where destination_id = ${destinationId} and status = 'waiting') q,
          destinations a

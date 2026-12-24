@@ -12,8 +12,8 @@ select cron.schedule('relay-worker', '10 seconds', $$
   )
   where exists (
     select 1 from deliveries d join destinations a on a.id = d.destination_id
-    where (d.status = 'waiting' and (d.next_attempt_at <= now() or d.give_up_at <= now()
-                                     or (a.state = 'paused' and a.next_probe_at <= now())))
+    where (d.status = 'waiting' and (d.next_attempt_at <= now()
+                                     or (a.state = 'paused' and (a.next_probe_at <= now() or d.give_up_at <= now()))))
        or (d.status = 'sending' and d.lease_until <= now())
   ) or exists (select 1 from alerts where status = 'waiting' and next_attempt_at <= now());
 $$);

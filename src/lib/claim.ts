@@ -1,5 +1,5 @@
 import type { Sql } from './db';
-import type { Preset } from './retry';
+import { PRESETS, type Preset } from './retry';
 
 export const LEASE_SECONDS = 30; // longer than the longest allowed request timeout
 
@@ -60,7 +60,13 @@ async function claimFor(sql: Sql, destinationId: number): Promise<Claimed[]> {
 
     const taken = await tx<{ id: string; attempt_count: number; retry_base: number; retry_preset: Preset; event_id: string }[]>`
       update deliveries set status = 'sending', attempt_count = attempt_count + 1,
-             lease_until = now() + make_interval(secs => ${LEASE_SECONDS})
+             lease_until = now() + make_interval(secs => ${LEASE_SECONDS}),
+             -- The retry window starts at the first try, so time spent queued does not count.
+             give_up_at = case when not ${paused} and attempt_count = retry_base
+               then now() + make_interval(secs => case retry_preset
+                 when 'fast' then ${PRESETS.fast.windowSeconds}::int
+                 else ${PRESETS.standard.windowSeconds}::int end)
+               else give_up_at end
       where id in (
         select id from deliveries
         where destination_id = ${destinationId} and (

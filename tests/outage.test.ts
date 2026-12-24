@@ -46,9 +46,31 @@ describe('an outage', () => {
   it('asks for help when the app stays down past the deadline', async () => {
     const apps = await setup(sql, ['orders']);
     await receive(sql, 'a');
+    await sql`update destinations set state = 'paused', next_probe_at = now() + interval '1 hour'`;
     await sql`update deliveries set give_up_at = now() - interval '1 second'`;
     await runWorker(sql, down);
     expect(await statuses(sql, apps.orders)).toEqual(['needs_you']);
+  });
+});
+
+describe('a slow but working app', () => {
+  // Waiting for a turn is not failing, however long the queue is.
+  const queuedTooLong = () => sql`update deliveries set give_up_at = now() - interval '1 second'`;
+
+  it('still sends events that waited past the deadline', async () => {
+    const apps = await setup(sql, ['orders']);
+    for (let i = 0; i < 6; i++) await receive(sql, `e${i}`);
+    await queuedTooLong();
+    await runWorker(sql, up);
+    expect(await statuses(sql, apps.orders)).toEqual(Array(6).fill('delivered'));
+  });
+
+  it('gives an event its full retries from the first try, not from arrival', async () => {
+    const apps = await setup(sql, ['orders']);
+    await receive(sql, 'a');
+    await queuedTooLong();
+    await runWorker(sql, down);
+    expect(await statuses(sql, apps.orders)).toEqual(['waiting']);
   });
 });
 

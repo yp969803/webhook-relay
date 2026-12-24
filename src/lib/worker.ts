@@ -7,13 +7,17 @@ import { send, type Send } from './send';
 
 type Options = { send?: Send; notify?: Notify; budgetMs?: number };
 
-/** Events that have waited past their deadline, usually because their app stayed paused. */
+/**
+ * Events held back past their deadline because their app stayed paused. An app that is only
+ * busy or slow is left alone: waiting for a turn is not failing.
+ */
 export async function giveUpOverdue(sql: Sql) {
   await sql.begin(async (tx) => {
     const rows = await tx<{ destination_id: number }[]>`
-      update deliveries set status = 'needs_you', last_error = coalesce(last_error, 'The app stayed unavailable')
-      where status = 'waiting' and give_up_at <= now()
-      returning destination_id`;
+      update deliveries d set status = 'needs_you', last_error = coalesce(d.last_error, 'The app stayed unavailable')
+      from destinations a
+      where a.id = d.destination_id and a.state = 'paused' and d.status = 'waiting' and d.give_up_at <= now()
+      returning d.destination_id`;
     for (const id of new Set(rows.map((r) => r.destination_id))) await alertNeedsYou(tx, id);
   });
 }
