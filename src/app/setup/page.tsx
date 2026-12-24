@@ -6,6 +6,7 @@ import { setupData } from '@/lib/queries';
 import { appBaseUrl } from '@/lib/safe-url';
 import { addApp, addRoute, addSource, removeRoute, saveAlerts, testAlert } from '../actions';
 import { Note } from '../ui/bits';
+import { Copy } from '../ui/controls';
 import { Live } from '../ui/live';
 import { Submit } from '../ui/submit';
 
@@ -29,12 +30,18 @@ export default async function Setup({ searchParams }: { searchParams: Promise<{ 
       <h1>Setup</h1>
       <Note note={(await searchParams).note} />
 
-      <h2 className="label">Who sends, and which app receives</h2>
+      <nav className="tabs" aria-label="On this page">
+        <a href="#senders">Senders <b>{sources.length}</b></a>
+        <a href="#apps">Apps <b>{apps.length}</b></a>
+        <a href="#alerts">Alerts</a>
+      </nav>
+
+      <h2 className="label" id="senders">Who sends, and which app receives</h2>
       {sources.map((s) => (
         <section key={s.id} className="card">
           <h3>{s.name}</h3>
           <p className="quiet">Put this address in {s.name}’s webhook settings.</p>
-          <code className="address">{appBaseUrl()}/in/{s.token}</code>
+          <div className="copy"><code className="address">{appBaseUrl()}/in/{s.token}</code><Copy text={`${appBaseUrl()}/in/${s.token}`} /></div>
           {s.signing_secret && <details><summary>Signing secret</summary><code className="address">{s.signing_secret}</code></details>}
           <ul className="rows">
             {routes.filter((r) => r.source_id === s.id).map((r) => (
@@ -59,7 +66,7 @@ export default async function Setup({ searchParams }: { searchParams: Promise<{ 
         <Submit>Save rule</Submit>
       </form>
 
-      <h2 className="label">Your apps</h2>
+      <h2 className="label" id="apps">Your apps</h2>
       <p className="quiet">
         Each request to an app carries <code>x-relay-signature</code>: an HMAC-SHA256 of the raw body, in hex, made with
         that app’s secret. Check it to know the request came from here. It does not expire, so delayed events still pass.
@@ -97,7 +104,7 @@ export default async function Setup({ searchParams }: { searchParams: Promise<{ 
         </form>
       </div>
 
-      <h2 className="label">Alerts</h2>
+      <h2 className="label" id="alerts">Alerts</h2>
       <form action={saveAlerts} className="card stack">
         <p className="quiet">We write to you when an app goes down, when it comes back, and when something needs you.</p>
         <label>Slack incoming webhook<input name="slack" type="url" defaultValue={settings.slack ?? ''} placeholder="https://hooks.slack.com/services/…" /></label>
