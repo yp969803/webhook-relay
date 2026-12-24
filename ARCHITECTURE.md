@@ -33,5 +33,8 @@ A retry deadline starts at an event's first try, so time spent queued behind a s
 ## At 100 times the traffic
 The database goes first: several writes per event, plus the worker's queries. Next steps: batch the claim writes, move delivery jobs to a real queue, move old bodies to object storage, run workers as long-lived processes, and keep counts instead of counting rows on each page.
 
+## Noticing our own downtime
+The timer calls the worker every minute, and accepted webhooks count too. Each call refreshes one heartbeat row. If the row is more than 3 minutes old when the next call arrives, that window is recorded as a gap, alerted and shown with advice for each sender. This works without an outside service, but only after we are back, so an outside monitor is still needed to hear about it at the time.
+
 ## Staying up
 No guarantee on free hosting. The promise is only that an event answered with 200 is saved. `/api/health` reports a missing database or stalled delivery to an outside monitor.

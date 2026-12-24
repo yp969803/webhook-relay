@@ -42,6 +42,6 @@ Playground: set a test app to **Fails**, send 100 events, watch **Today**. Set i
 - App addresses are checked for private networks before each request, but a DNS answer could change between the check and the call.
 - No rate limit on the receiving address.
 - Bodies over 256 KB are refused. "Resend all" handles 1,000 at a time.
-- An outside monitor's downtime record is not shown in the app.
+- After Relay's own downtime, Today shows the window and what to check. It only notices silences over 3 minutes, needs the timer running, and a stopped timer looks the same as an outage. It cannot fetch the missed events.
 - Not yet verified: the Supabase timer, the Vercel deployment, and real Slack or Gmail delivery.
 - Working from `/mnt/c` in WSL: restart `npm run dev` after edits, file changes are not detected.
