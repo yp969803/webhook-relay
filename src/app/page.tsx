@@ -2,8 +2,10 @@ import Link from 'next/link';
 import { requireAuth } from '@/lib/auth';
 import { db } from '@/lib/db';
 import { dateTime, plural } from '@/lib/format';
+import { uncheckedGaps } from '@/lib/gaps';
 import { incidentReport } from '@/lib/incidents';
-import { overview } from '@/lib/queries';
+import { overview, setupData } from '@/lib/queries';
+import { GapNotice } from './ui/gap';
 import { Live } from './ui/live';
 import { Outage } from './ui/outage';
 
@@ -14,11 +16,13 @@ export default async function Today() {
   const sql = db();
   const { counts, apps, outages, alerts } = await overview(sql);
   const reports = (await Promise.all(outages.map((id) => incidentReport(sql, id)))).filter((r) => r !== null);
+  const [gaps, { sources }] = await Promise.all([uncheckedGaps(sql), setupData(sql)]);
   const paused = apps.filter((a) => a.state === 'paused');
 
   const headline =
     paused.length ? `${paused.map((a) => a.name).join(' and ')} ${paused.length > 1 ? 'are' : 'is'} down.`
     : counts.needs_you ? `${plural(counts.needs_you, 'delivery').replace('deliverys', 'deliveries')} need${counts.needs_you === 1 ? 's' : ''} you.`
+    : gaps.length ? 'Check your senders.'
     : counts.waiting ? `Sending ${counts.waiting}.`
     : counts.events ? 'Everything is delivered.'
     : 'Nothing has arrived yet.';
@@ -26,7 +30,7 @@ export default async function Today() {
   return (
     <>
       <Live />
-      <h1 className={paused.length || counts.needs_you ? 'headline alarm' : 'headline'}>{headline}</h1>
+      <h1 className={paused.length || counts.needs_you || gaps.length ? 'headline alarm' : 'headline'}>{headline}</h1>
       <p className="sub">
         {counts.events === 0 ? (
           <><Link href="/playground">Send a sample event</Link> to see it travel, or <Link href="/setup">connect a sender</Link>.</>
@@ -38,6 +42,7 @@ export default async function Today() {
         )}
       </p>
 
+      {gaps.map((g) => <GapNotice key={g.id} gap={g} senders={sources} />)}
       {reports.map((r) => <Outage key={r.id} report={r} />)}
 
       <div className="columns">

@@ -76,6 +76,9 @@ th, td { text-align: left; padding: .5rem .5rem .5rem 0; border-bottom: 1px soli
 th { font-weight: 500; color: var(--soft); }
 .num { text-align: right; font-family: var(--font-mono), monospace; }
 
+.outage .rows { margin-bottom: 1rem; }
+.advice { flex: 1 1 16rem; max-width: 36rem; color: var(--soft); font-size: .92rem; }
+
 /* Status stamps: shape and words, never colour alone */
 .stamp { display: inline-block; font: 500 .78rem var(--font-mono), monospace; padding: .1rem .5rem; border: 1px solid currentColor; border-radius: 2px; white-space: nowrap; }
 .stamp.delivered { color: var(--green); border-color: transparent; }

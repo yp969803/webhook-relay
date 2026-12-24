@@ -2,7 +2,7 @@ import Link from 'next/link';
 import { requireAuth } from '@/lib/auth';
 import { db } from '@/lib/db';
 import { setupData } from '@/lib/queries';
-import { sendSamples, setSimMode } from '../actions';
+import { sendSamples, setSimMode, simulateGap } from '../actions';
 import { Note } from '../ui/bits';
 import { Submit } from '../ui/submit';
 
@@ -47,6 +47,12 @@ export default async function Playground({ searchParams }: { searchParams: Promi
         <Submit className="primary" name="count" value="1">Send 1</Submit>
         <Submit name="count" value="10">Send 10</Submit>
         <Submit name="count" value="100">Send 100</Submit>
+      </form>
+
+      <h2 className="label">3. What if Relay itself goes down?</h2>
+      <form action={simulateGap} className="card switch">
+        <span>Pretend nothing could reach Relay for the last 12 minutes.</span>
+        <Submit>Simulate an outage of Relay</Submit>
       </form>
     </>
   );

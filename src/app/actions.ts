@@ -8,6 +8,7 @@ import { after } from 'next/server';
 import { queueAlert, SLACK_PREFIX } from '@/lib/alerts';
 import { COOKIE, requireAuth, sessionValue } from '@/lib/auth';
 import { db } from '@/lib/db';
+import { markAlive } from '@/lib/gaps';
 import { ingest } from '@/lib/ingest';
 import { kick } from '@/lib/kick';
 import type { SourceKind } from '@/lib/providers';
@@ -139,4 +140,22 @@ export async function testAlert() {
   });
   after(kick);
   back('/setup', 'Test alert queued. Its result appears below in a few seconds.');
+}
+
+export async function markGapChecked(form: FormData) {
+  await requireAuth();
+  await db()`update gaps set checked_at = now() where id = ${Number(field(form, 'id'))}`;
+  revalidatePath('/');
+}
+
+/** Playground only: pretend nothing reached us for 12 minutes, to show what follows. */
+export async function simulateGap() {
+  await requireAuth();
+  const sql = db();
+  await sql`insert into heartbeat (seen_at) values (now()) on conflict do nothing`;
+  await sql`update heartbeat set seen_at = now() - interval '12 minutes'`;
+  await markAlive(sql);
+  after(kick);
+  revalidatePath('/', 'layout');
+  back('/playground', 'Simulated. Open Today to see the notice.');
 }
