@@ -1,10 +1,10 @@
 /* A paper logbook: ink on warm paper, ruled lines, and red only for what needs a person. */
 :root {
-  --paper: #f6f3ec; --sheet: #fffdf8; --ink: #1d1b16; --soft: #6b665b; --rule: #ddd6c6;
+  --paper: #f6f3ec; --sheet: #fffdf8; --ink: #1d1b16; --soft: #55514a; --rule: #ddd6c6;
   --red: #b8301a; --red-wash: #fbe9e3; --green: #2f6b45; --amber: #8a5a00;
 }
 * { box-sizing: border-box; }
-body { margin: 0; background: var(--paper); color: var(--ink); font: 16px/1.55 var(--font-sans), system-ui, sans-serif; }
+body { margin: 0; background: var(--paper); color: var(--ink); font: 17px/1.55 var(--font-sans), system-ui, sans-serif; }
 a { color: inherit; text-underline-offset: 3px; }
 :focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
 code, pre, .address { font-family: var(--font-mono), ui-monospace, monospace; font-size: .86em; }
@@ -25,9 +25,9 @@ main { max-width: 60rem; margin: 0 auto; padding: 2rem 1.25rem 5rem; }
 .headline { font-size: clamp(2rem, 7vw, 3.4rem); letter-spacing: -.025em; }
 .headline.alarm { color: var(--red); }
 .sub { color: var(--soft); margin: 0 0 1.75rem; }
-.quiet { color: var(--soft); font-size: .9rem; }
+.quiet { color: var(--soft); font-size: .92rem; }
 .bad { color: var(--red); font-weight: 500; }
-.label { font: 500 .9rem var(--font-sans), sans-serif; color: var(--soft); margin: 2.25rem 0 .5rem; }
+.label { font-size: 1.1rem; font-weight: 600; margin: 2.5rem 0 .75rem; }
 .crumb { font-size: .9rem; color: var(--soft); margin: 0 0 1rem; }
 .note { border-left: 4px solid var(--ink); background: var(--sheet); padding: .7rem 1rem; }
 .empty { border: 1px dashed var(--rule); padding: 2rem 1.25rem; text-align: center; color: var(--soft); }
@@ -120,7 +120,41 @@ summary { cursor: pointer; padding: .4rem 0; }
 .switch button[aria-pressed=true] { background: var(--ink); color: var(--paper); }
 .switch button.fail[aria-pressed=true] { background: var(--red); border-color: var(--red); }
 
+/* Today: the four numbers, then one tile per app */
+.figures { display: grid; grid-template-columns: repeat(4, 1fr); border: 1px solid var(--rule); background: var(--sheet); margin-top: 1.25rem; }
+.figures a { padding: .8rem 1rem; text-decoration: none; color: var(--soft); font-size: .9rem; border-left: 1px solid var(--rule); }
+.figures a:first-child { border-left: 0; }
+.figures a:hover { background: var(--paper); }
+.figures b { display: block; font: 500 1.9rem/1.2 var(--font-mono), monospace; color: var(--ink); }
+.figures .bad, .figures .bad b { color: var(--red); }
+.apps { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); gap: .75rem; }
+.apps li { background: var(--sheet); border: 1px solid var(--rule); border-left: 6px solid var(--green); }
+.apps li.bad { border-left-color: var(--red); background: var(--red-wash); }
+.apps a { display: block; padding: .8rem 1rem; text-decoration: none; }
+.apps .name { display: block; }
+.apps .state { display: block; font-size: 1.35rem; font-weight: 600; color: var(--green); }
+.apps .bad .state { color: var(--red); }
+.windows { list-style: none; margin: 0 0 .75rem; padding: 0; font: .85rem var(--font-mono), monospace; }
+.windows b { margin-left: .75rem; }
+
+/* Tabs, selection and copy */
+.tabs { display: flex; flex-wrap: wrap; gap: .25rem; border-bottom: 1px solid var(--rule); margin: 0 0 1rem; }
+.tabs a { padding: .6rem .8rem; text-decoration: none; color: var(--soft); border-bottom: 3px solid transparent; margin-bottom: -1px; }
+.tabs a[aria-current] { color: var(--ink); border-color: var(--ink); font-weight: 600; }
+.tabs b { font: 500 .85rem var(--font-mono), monospace; }
+.select-all { display: flex; align-items: center; gap: .6rem; padding-left: .5rem; color: var(--ink); font-size: .95rem; }
+.select-all input[type=checkbox] { width: 1.15rem; height: 1.15rem; margin: 0; accent-color: var(--ink); }
+.copy { display: flex; gap: .5rem; align-items: center; }
+.copy .address { flex: 1; min-width: 0; }
+
 @media (max-width: 36rem) {
+  .figures { grid-template-columns: 1fr 1fr; }
+  .figures a:nth-child(3) { border-left: 0; }
+  .figures a:nth-child(n+3) { border-top: 1px solid var(--rule); }
+  .tabs { gap: 0; }
+  .tabs a { padding: .45rem .55rem; font-size: .9rem; }
+  .bulk .select-all { margin-right: 0; }
+  .bulk button { flex: 1 1 9rem; font-size: .9rem; padding: .4rem .5rem; }
   .log a { grid-template-columns: 1fr auto; }
   .log .what, .log .to { grid-column: 1 / -1; }
   .log time { grid-column: 1; grid-row: 3; align-self: center; }
