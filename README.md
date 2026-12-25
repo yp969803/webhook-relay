@@ -5,6 +5,8 @@ Receives webhooks for a small shop, saves each one, delivers it to one or more a
 ## Live demo
 https://webhook-relay-eight-mu.vercel.app (passcode: `mango-river`). All data there is made up.
 
+Demo video: https://www.veed.io/view/50a66a1d-54ab-45bb-811c-888b9eb621df?panel=share
+
 ## Run locally
 Needs Node 20.9+ and Docker.
 
