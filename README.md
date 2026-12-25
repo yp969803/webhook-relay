@@ -16,6 +16,9 @@ More: [PRODUCT.md](PRODUCT.md) (why), [ARCHITECTURE.md](ARCHITECTURE.md) (how), 
 
 The demo apps use fast retries: after about 90 seconds an event shows **Need you** and has to be resent by hand.
 
+## Connecting your app
+Check `x-relay-signature`, not the sender's signature: it is an HMAC-SHA256 of the raw body, in hex, made with your app's secret (both the secret and a Node.js example are on **Setup**). It does not expire, so delayed events still pass, while a check such as Stripe's rejects anything older than 5 minutes. The sender's original headers are still forwarded.
+
 ## Run locally
 Needs Node 20.9+ and Docker.
 
@@ -52,7 +55,6 @@ npm test
 ## Known problems and limits
 - While Relay itself is down it cannot accept events. Stripe and Shopify retry; GitHub does not.
 - Delivery is at least once. Apps should ignore an `x-relay-event-id` they have handled.
-- The sender's original headers are forwarded. Stripe's signature expires after 5 minutes, so apps should check `x-relay-signature` for delayed events.
 - Senders and apps can be added but not edited or deleted from the screens. Rules can be removed.
 - A sender added without a signing secret accepts anything sent to its address.
 - App addresses are checked for private networks before each request, but a DNS answer could change between the check and the call.
